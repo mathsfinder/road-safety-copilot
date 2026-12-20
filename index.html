@@ -565,7 +565,8 @@ async function analyseImage() {
 
     try {
 
-        const response = await fetch("/api/detect", {
+        const response = await 
+        fetch("https://road-safety-copilot.onrender.com/api/detect", {
             method: "POST",
             body: formData
         });
@@ -778,7 +779,7 @@ if (!cameraRunning) return;
 
         formData.append("image", blob, "camera.jpg");
 
-        const response = await fetch("/api/detect-frame", {
+        const response = await fetch("https://road-safety-copilot.onrender.com/api/detect-frame", {
             method: "POST",
             body: formData
         });
