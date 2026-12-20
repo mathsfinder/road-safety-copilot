@@ -1,1 +1,1106 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Road Safety Copilot</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #E8F3E8;
+    color: #29352D;
+}
+
+header {
+    background: #6B1F35;
+    color: white;
+    text-align: center;
+    padding: 28px 15px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 30px;
+}
+
+header p {
+    margin: 9px 0 0;
+    font-size: 15px;
+}
+
+main {
+    max-width: 950px;
+    margin: 25px auto;
+    padding: 0 16px;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    margin-bottom: 20px;
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+}
+
+h2 {
+    color: #6B1F35;
+    margin-top: 0;
+    font-size: 21px;
+}
+
+h3 {
+    color: #6B1F35;
+}
+
+button {
+    background: #6B1F35;
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 5px 4px 5px 0;
+}
+
+button:hover {
+    background: #501526;
+}
+
+button:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+.secondary {
+    background: #3C7650;
+}
+
+.secondary:hover {
+    background: #285738;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 11px;
+    margin: 8px 0 15px;
+    border: 1px solid #cbd5cb;
+    border-radius: 7px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+video {
+    display: none;
+}
+#cameraBox {
+    display: none;
+    position: relative;
+    width: 100%;
+    max-width: 650px;
+    margin: 15px auto;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #222;
+}
+
+#cameraVideo {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    margin: 0;
+}
+
+#cameraCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    pointer-events: none;
+}
+
+#preview {
+    display: none;
+    max-width: 100%;
+    max-height: 350px;
+    margin: 15px auto;
+    border-radius: 10px;
+}
+
+#result {
+    display: none;
+}
+
+.status {
+    padding: 12px;
+    background: #edf5ed;
+    border-radius: 8px;
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 13px;
+}
+
+.metric {
+    background: #edf5ed;
+    padding: 18px 10px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.metric strong {
+    display: block;
+    color: #6B1F35;
+    font-size: 25px;
+    margin-bottom: 7px;
+}
+
+.metric span {
+    font-size: 13px;
+}
+
+.alert {
+    background: #fff0ed;
+    color: #9b2020;
+    border: 1px solid #e9b8b8;
+}
+
+.safe {
+    background: #edf7ed;
+    color: #28633a;
+    border: 1px solid #b8d9bd;
+}
+
+.small {
+    color: #66736a;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+footer {
+    background: #6B1F35;
+    color: white;
+    text-align: center;
+    padding: 18px;
+    margin-top: 35px;
+    font-size: 13px;
+}
+
+@media(max-width: 600px) {
+    header h1 {
+        font-size: 24px;
+    }
+
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    .card {
+        padding: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🛣️ Road Safety Copilot</h1>
+    <p>AI-Powered Pothole Identification System</p>
+    <p>Towards Safer Roads</p>
+</header>
+
+<main>
+
+    <!-- DASHBOARD -->
+
+    <section class="card">
+        <h2>📊 Detection Dashboard</h2>
+
+        <div class="dashboard">
+
+            <div class="metric">
+                <strong id="potholeCount">0</strong>
+                <span>Potholes in Latest Frame</span>
+            </div>
+
+            <div class="metric">
+                <strong id="confidence">—</strong>
+                <span>Highest Detection Confidence</span>
+            </div>
+
+            <div class="metric">
+                <strong id="cameraState">OFF</strong>
+                <span>Camera Status</span>
+            </div>
+
+        </div>
+
+        <div id="dashboardStatus" class="status safe">
+            Waiting for detection...
+        </div>
+    </section>
+
+
+    <!-- LIVE CAMERA -->
+
+    <section class="card">
+
+        <h2>📷 Live Road Detection</h2>
+
+        <p>
+            Use your camera to identify potholes in the visible road scene.
+        </p>
+
+        <button id="startCamera" onclick="startLiveCamera()">
+            ▶ Start Camera
+        </button>
+
+        <button id="stopCamera"
+                class="secondary"
+                onclick="stopLiveCamera()"
+                disabled>
+            ■ Stop Camera
+        </button>
+
+        <div id="cameraBox">
+
+            <video id="cameraVideo"
+                   autoplay
+                   playsinline
+                   muted>
+            </video>
+
+            <canvas id="cameraCanvas"></canvas>
+
+        </div>
+
+        <div id="cameraStatus" class="status">
+            Camera is currently off.
+        </div>
+
+        <p class="small">
+            Camera detection uses an AI model. Results may take a few seconds
+            depending on internet speed and server response.
+        </p>
+
+    </section>
+
+
+    <!-- IMAGE UPLOAD -->
+
+    <section class="card">
+
+        <h2>🖼️ Upload Road Image</h2>
+
+        <p>
+            Upload a road photograph to analyse it for possible potholes.
+        </p>
+
+        <input type="file"
+               id="imageInput"
+               accept="image/jpeg,image/png,image/webp">
+
+        <img id="preview" alt="Selected road image preview">
+
+        <button id="analyseButton" onclick="analyseImage()">
+            🔍 Analyse Image
+        </button>
+
+        <div id="status" class="status">
+            Select an image to begin.
+        </div>
+
+        <div id="result" class="card" style="margin-top:18px;">
+            <h3>Detection Result</h3>
+            <div id="analysis"></div>
+        </div>
+
+    </section>
+
+
+    <!-- MANUAL REPORT -->
+
+    <section class="card">
+
+        <h2>📍 Pothole Location Report</h2>
+
+        <p>
+            Prepare a report about a pothole location for sharing
+            with the relevant road maintenance authority.
+        </p>
+
+        <label for="location"><strong>Location</strong></label>
+        <input type="text"
+               id="location"
+               placeholder="Enter road name or location">
+
+        <label for="reportDate"><strong>Date</strong></label>
+        <input type="date" id="reportDate">
+
+        <label for="reportDetails"><strong>Additional Details</strong></label>
+        <textarea id="reportDetails"
+                  placeholder="Describe the pothole location or road condition..."></textarea>
+
+        <button onclick="generateReport()">
+            📄 Generate Report
+        </button>
+
+        <div id="reportStatus" class="status">
+            Fill in the details to prepare a report.
+        </div>
+
+    </section>
+
+
+    <!-- ABOUT -->
+
+    <section class="card">
+
+        <h2>ℹ️ About Road Safety Copilot</h2>
+
+        <p>
+            Road Safety Copilot is an AI-assisted road monitoring prototype
+            designed to identify possible potholes using camera input
+            and uploaded road photographs.
+        </p>
+
+        <h3>Key Features</h3>
+
+        <ul>
+            <li>AI-powered pothole identification.</li>
+            <li>Live camera-based detection.</li>
+            <li>Road image analysis.</li>
+            <li>Visual bounding boxes around detected potholes.</li>
+            <li>Audio warning when a new pothole detection begins.</li>
+            <li>Manual pothole location report generation.</li>
+        </ul>
+
+        <h3>Technology Stack</h3>
+
+        <ul>
+            <li>HTML, CSS and JavaScript</li>
+            <li>Python and Flask</li>
+            <li>Google Gemini API</li>
+            <li>Roboflow AI detection model</li>
+            <li>OpenCV</li>
+        </ul>
+
+        <p class="small">
+            This is an experimental prototype, not a certified vehicle
+            safety system. Detection can be incorrect or delayed.
+            Do not operate a laptop or interact with this application
+            while driving.
+        </p>
+
+    </section>
+
+</main>
+
+
+<footer>
+    Road Safety Copilot | AI for Safer Roads
+</footer>
+
+
+<script>
+
+// =====================================
+// ELEMENT REFERENCES
+// =====================================
+
+const imageInput = document.getElementById("imageInput");
+const preview = document.getElementById("preview");
+const analyseButton = document.getElementById("analyseButton");
+const statusText = document.getElementById("status");
+const result = document.getElementById("result");
+const analysis = document.getElementById("analysis");
+
+const video = document.getElementById("cameraVideo");
+const cameraCanvas = document.getElementById("cameraCanvas");
+const cameraBox = document.getElementById("cameraBox");
+const cameraStatus = document.getElementById("cameraStatus");
+
+const startButton = document.getElementById("startCamera");
+const stopButton = document.getElementById("stopCamera");
+
+const captureCanvas = document.createElement("canvas");
+const captureContext = captureCanvas.getContext("2d");
+
+let cameraStream = null;
+let cameraRunning = false;
+let audioContext = null;
+
+let lastAlertTime = 0;
+let lastFrameHadPothole = false;
+
+
+// =====================================
+// DASHBOARD
+// =====================================
+
+function updateDashboard(count, confidenceValue) {
+
+    document.getElementById("potholeCount").textContent = count;
+
+    document.getElementById("confidence").textContent =
+        confidenceValue === null
+        ? "—"
+        : Math.round(confidenceValue * 100) + "%";
+
+    const dashboardStatus =
+        document.getElementById("dashboardStatus");
+
+    if (count > 0) {
+
+        dashboardStatus.textContent =
+            "⚠️ Possible pothole detected in the latest frame.";
+
+        dashboardStatus.className = "status alert";
+
+    } else {
+
+        dashboardStatus.textContent =
+            "✓ No potholes detected in the latest frame.";
+
+        dashboardStatus.className = "status safe";
+
+    }
+}
+
+function updateCameraState(isOn) {
+
+    document.getElementById("cameraState").textContent =
+        isOn ? "ON" : "OFF";
+
+}
+
+
+// =====================================
+// IMAGE PREVIEW
+// =====================================
+
+imageInput.addEventListener("change", function() {
+
+    const file = imageInput.files[0];
+
+    if (!file) {
+        return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+
+        statusText.textContent = "Please select a valid image.";
+
+        imageInput.value = "";
+
+        return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+
+        statusText.textContent =
+            "Image is too large. Maximum size is 8 MB.";
+
+        imageInput.value = "";
+
+        return;
+    }
+
+    preview.src = URL.createObjectURL(file);
+
+    preview.style.display = "block";
+
+    statusText.textContent = "Image selected. Ready to analyse.";
+
+    result.style.display = "none";
+
+});
+
+
+// =====================================
+// GEMINI IMAGE ANALYSIS
+// =====================================
+
+async function analyseImage() {
+
+    const file = imageInput.files[0];
+
+    if (!file) {
+
+        statusText.textContent = "Please select an image first.";
+
+        return;
+    }
+
+    const formData = new FormData();
+
+    formData.append("image", file);
+
+    analyseButton.disabled = true;
+
+    statusText.textContent = "Analysing image... Please wait.";
+
+    result.style.display = "none";
+
+    try {
+
+        const response = await fetch("/api/detect", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(data.error || "Image analysis failed.");
+
+        }
+
+        analysis.textContent =
+            data.analysis || data.result || "No analysis was returned.";
+
+        result.style.display = "block";
+
+        statusText.textContent = "Image analysis completed.";
+
+    } catch (error) {
+
+        statusText.textContent =
+            "Error: " + error.message;
+
+    } finally {
+
+        analyseButton.disabled = false;
+
+    }
+
+}
+
+
+// =====================================
+// AUDIO WARNING
+// =====================================
+
+function playWarning() {
+
+    const now = Date.now();
+
+    if (now - lastAlertTime < 4000) {
+        return;
+    }
+
+    lastAlertTime = now;
+
+    if (!audioContext) {
+        return;
+    }
+
+    try {
+
+        const oscillator = audioContext.createOscillator();
+
+        const gain = audioContext.createGain();
+
+        oscillator.connect(gain);
+
+        gain.connect(audioContext.destination);
+
+        oscillator.frequency.value = 880;
+
+        oscillator.type = "sine";
+
+        gain.gain.value = 0.15;
+
+        oscillator.start();
+
+        oscillator.stop(audioContext.currentTime + 0.25);
+
+    } catch (error) {
+
+        console.log("Audio warning unavailable.");
+
+    }
+
+}
+
+
+// =====================================
+// START CAMERA
+// =====================================
+
+async function startLiveCamera() {
+
+    try {
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+            throw new Error(
+                "Camera access is unavailable. Use localhost or HTTPS."
+            );
+
+        }
+
+        cameraStatus.textContent = "Starting camera...";
+
+        cameraStream =
+            await navigator.mediaDevices.getUserMedia({
+
+                video: {
+                    facingMode: "environment"
+                },
+
+                audio: false
+
+            });
+
+        video.srcObject = cameraStream;
+
+        await video.play();
+
+        cameraBox.style.display = "block";
+
+        cameraRunning = true;
+
+        lastFrameHadPothole = false;
+
+        startButton.disabled = true;
+
+        stopButton.disabled = false;
+
+        updateCameraState(true);
+
+        cameraStatus.textContent =
+            "Camera running. Analysing frames...";
+
+        if ("AudioContext" in window ||
+            "webkitAudioContext" in window) {
+
+            const AudioContextClass =
+                window.AudioContext ||
+                window.webkitAudioContext;
+
+            audioContext = new AudioContextClass();
+
+            if (audioContext.state === "suspended") {
+                await audioContext.resume();
+            }
+
+        }
+
+        detectCameraFrame();
+
+    } catch (error) {
+
+        console.error(error);
+
+        stopLiveCamera();
+
+        cameraStatus.textContent =
+            "Camera error: " + error.message;
+
+    }
+
+}
+
+
+// =====================================
+// DETECT CAMERA FRAME
+// =====================================
+
+async function detectCameraFrame() {
+if (!cameraRunning) return;
+
+    try {
+
+        if (!video.videoWidth || !video.videoHeight) {
+            setTimeout(detectCameraFrame, 300);
+            return;
+        }
+
+        const originalWidth = video.videoWidth;
+        const originalHeight = video.videoHeight;
+
+        // Reduce image size for faster AI processing
+        const scale = Math.min(1, 480 / originalWidth);
+
+        const width = Math.round(originalWidth * scale);
+        const height = Math.round(originalHeight * scale);
+
+        captureCanvas.width = width;
+        captureCanvas.height = height;
+
+        cameraCanvas.width = width;
+        cameraCanvas.height = height;
+
+        // Capture a frame separately
+        captureContext.drawImage(
+            video,
+            0,
+            0,
+            width,
+            height
+        );
+
+        const blob = await new Promise(resolve => {
+            captureCanvas.toBlob(
+                resolve,
+                "image/jpeg",
+                0.55
+            );
+        });
+
+        if (!blob || !cameraRunning) return;
+
+        const formData = new FormData();
+
+        formData.append("image", blob, "camera.jpg");
+
+        const response = await fetch("/api/detect-frame", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Detection failed.");
+        }
+
+        if (cameraRunning) {
+            drawDetections(data);
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        if (cameraRunning) {
+            cameraStatus.textContent =
+                "Detection error: " + error.message;
+        }
+
+    }
+
+    // Start another request only after the previous one finishes
+    if (cameraRunning) {
+        setTimeout(detectCameraFrame, 200);
+    }
+}
+
+
+// =====================================
+// DRAW DETECTION BOXES
+// =====================================
+
+function drawDetections(data) {
+
+    const predictions = data.predictions || [];
+
+    const potholes = predictions.filter(item => {
+
+        return String(item.class || "").toLowerCase() === "pothole";
+
+    });
+
+    const imageWidth = data.image_width || cameraCanvas.width;
+
+    const imageHeight = data.image_height || cameraCanvas.height;
+
+    if (!imageWidth || !imageHeight) {
+        return;
+    }
+
+    const scaleX = cameraCanvas.width / imageWidth;
+
+    const scaleY = cameraCanvas.height / imageHeight;
+
+    cameraContext.clearRect(
+    0,
+    0,
+    cameraCanvas.width,
+    cameraCanvas.height
+);
+
+    let highestConfidence = null;
+
+    potholes.forEach(item => {
+
+        const x = Number(item.x);
+        const y = Number(item.y);
+
+        const width = Number(item.width);
+        const height = Number(item.height);
+
+        const confidence = Number(item.confidence);
+
+        if (
+            !Number.isFinite(x) ||
+            !Number.isFinite(y) ||
+            !Number.isFinite(width) ||
+            !Number.isFinite(height)
+        ) {
+            return;
+        }
+
+        const left = (x - width / 2) * scaleX;
+
+        const top = (y - height / 2) * scaleY;
+
+        const boxWidth = width * scaleX;
+
+        const boxHeight = height * scaleY;
+
+        cameraContext.strokeStyle = "#ff2525";
+
+        cameraContext.lineWidth = 3;
+
+        cameraContext.strokeRect(
+            left,
+            top,
+            boxWidth,
+            boxHeight
+        );
+
+        const confidenceText =
+            Number.isFinite(confidence)
+            ? Math.round(confidence * 100) + "%"
+            : "";
+
+        cameraContext.fillStyle = "#ff2525";
+
+        cameraContext.fillRect(
+            left,
+            Math.max(0, top - 25),
+            125,
+            25
+        );
+
+        cameraContext.fillStyle = "white";
+
+        cameraContext.font = "bold 14px Arial";
+
+        cameraContext.fillText(
+            "POTHOLE " + confidenceText,
+            left + 5,
+            Math.max(17, top - 8)
+        );
+
+        if (Number.isFinite(confidence)) {
+
+            if (
+                highestConfidence === null ||
+                confidence > highestConfidence
+            ) {
+
+                highestConfidence = confidence;
+
+            }
+
+        }
+
+    });
+
+
+    // Update dashboard
+
+    updateDashboard(
+        potholes.length,
+        highestConfidence
+    );
+
+
+    // Alert only when a new detection begins
+
+    if (potholes.length > 0) {
+
+        cameraStatus.textContent =
+            "⚠️ " + potholes.length +
+            " possible pothole(s) detected.";
+
+        cameraStatus.className = "status alert";
+
+        if (!lastFrameHadPothole) {
+
+            playWarning();
+
+        }
+
+        lastFrameHadPothole = true;
+
+    } else {
+
+        cameraStatus.textContent =
+            "✓ No potholes detected in the latest frame.";
+
+        cameraStatus.className = "status safe";
+
+        lastFrameHadPothole = false;
+
+    }
+
+}
+
+
+// =====================================
+// STOP CAMERA
+// =====================================
+
+function stopLiveCamera() {
+
+    cameraRunning = false;
+
+    if (cameraStream) {
+
+        cameraStream.getTracks().forEach(track => {
+            track.stop();
+        });
+
+        cameraStream = null;
+
+    }
+
+    video.srcObject = null;
+
+    cameraCanvas.width = 0;
+
+    cameraCanvas.height = 0;
+
+    cameraBox.style.display = "none";
+
+    startButton.disabled = false;
+
+    stopButton.disabled = true;
+
+    updateCameraState(false);
+
+    updateDashboard(0, null);
+
+    cameraStatus.textContent = "Camera is currently off.";
+
+    cameraStatus.className = "status";
+
+    lastFrameHadPothole = false;
+
+    if (audioContext) {
+
+        audioContext.close().catch(() => {});
+
+        audioContext = null;
+
+    }
+
+}
+
+
+// =====================================
+// GENERATE LOCATION REPORT
+// =====================================
+
+function generateReport() {
+
+    const location =
+        document.getElementById("location").value.trim();
+
+    const date =
+        document.getElementById("reportDate").value;
+
+    const details =
+        document.getElementById("reportDetails").value.trim();
+
+    const reportStatus =
+        document.getElementById("reportStatus");
+
+    if (!location || !date) {
+
+        reportStatus.textContent =
+            "Please enter the location and date.";
+
+        return;
+
+    }
+
+    const report =
+
+`ROAD SAFETY COPILOT
+POTHOLE LOCATION REPORT
+
+Location: ${location}
+
+Date: ${date}
+
+Additional Details:
+${details || "No additional details provided."}
+
+Report prepared using Road Safety Copilot.
+
+Note: This report is a user-prepared observation.
+It has not been automatically submitted to any authority.
+Please verify the reported road condition before sharing.
+`;
+
+    const blob = new Blob(
+        [report],
+        { type: "text/plain" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download = "pothole-location-report.txt";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+    reportStatus.textContent =
+        "Report generated successfully.";
+
+}
+
+
+// =====================================
+// DEFAULT DATE
+// =====================================
+
+document.getElementById("reportDate").value =
+    new Date().toISOString().split("T")[0];
+
+
+// =====================================
+// INITIAL DASHBOARD STATE
+// =====================================
+
+updateDashboard(0, null);
+
+updateCameraState(false);
+
+</script>
+
+</body>
+</html>
